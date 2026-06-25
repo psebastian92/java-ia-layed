@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IA: qué es y cómo usarla desde Java — LAyED</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f6; --surface:#ffffff; --surface2:#f5f7fb;
+    --border:#dde3ec; --border2:#e7ebf2;
+    --ink:#1b2330; --muted:#5d6878; --faint:#8b94a3;
+    --orange:#e2620b; --orange-soft:#fff1e6;
+    --blue:#2563eb; --blue-soft:#e8f0ff;
+    --green:#15a34a; --green-soft:#e7f8ee;
+    --red:#dc2626; --red-soft:#fdecec;
+    --purple:#7c3aed; --purple-soft:#f1ebfe;
+    --code-bg:#f7f9fc;
+    --c-kw:#cf222e; --c-str:#0a7d22; --c-cm:#7a8493;
+    --c-type:#953800; --c-num:#0550ae; --c-fn:#8250df; --c-pn:#39414e;
+    --sidebar-w:284px; --header-h:60px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Sora',system-ui,sans-serif;background:var(--bg);color:var(--ink);
+    line-height:1.62;-webkit-font-smoothing:antialiased;}
+
+  /* HEADER */
+  header{position:fixed;top:0;left:0;right:0;height:var(--header-h);background:var(--surface);
+    border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 26px;
+    z-index:100;gap:12px;box-shadow:0 1px 3px rgba(27,35,48,.04);}
+  .logo{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;
+    background:linear-gradient(120deg,var(--orange),#f59e0b);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.5px;}
+  .b-or{background:var(--orange-soft);color:var(--orange);}
+  .b-bl{background:var(--blue-soft);color:var(--blue);}
+  .b-gr{background:var(--green-soft);color:var(--green);}
+  .hsub{margin-left:auto;color:var(--faint);font-size:13px;font-weight:400;}
+  @media(max-width:820px){.hsub{display:none;}}
+
+  /* SIDEBAR */
+  aside{position:fixed;top:var(--header-h);left:0;width:var(--sidebar-w);
+    height:calc(100vh - var(--header-h));background:var(--surface);
+    border-right:1px solid var(--border);overflow-y:auto;padding:18px 0 70px;
+    scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+  .sb-group{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--orange);
+    padding:18px 24px 8px;text-transform:uppercase;}
+  .sb-group.b{color:var(--blue);}
+  .sb-group:first-child{padding-top:6px;}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:7px 24px;color:var(--muted);
+    text-decoration:none;font-size:13px;font-weight:500;border-left:3px solid transparent;transition:all .15s;}
+  .nav-item:hover{background:var(--surface2);color:var(--ink);}
+  .nav-item.active{color:var(--orange);border-left-color:var(--orange);background:var(--orange-soft);font-weight:600;}
+  .nav-num{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--faint);min-width:18px;}
+  .nav-item.active .nav-num{color:var(--orange);}
+
+  /* MAIN */
+  main{margin-left:var(--sidebar-w);padding:44px 56px 120px;max-width:880px;}
+  @media(max-width:1024px){main{padding:38px 30px 100px;}}
+  @media(max-width:768px){
+    aside{transform:translateX(-100%);transition:transform .25s;z-index:99;box-shadow:0 0 30px rgba(0,0,0,.15);}
+    aside.open{transform:translateX(0);}
+    main{margin-left:0;padding:28px 18px 90px;}
+    .menu-btn{display:flex!important;}
+  }
+  .menu-btn{display:none;position:fixed;bottom:20px;right:20px;z-index:101;width:52px;height:52px;
+    border-radius:50%;background:var(--orange);color:#fff;border:none;font-size:22px;cursor:pointer;
+    box-shadow:0 4px 16px rgba(226,98,11,.4);align-items:center;justify-content:center;}
+
+  /* HERO */
+  .hero{margin-bottom:36px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--orange);letter-spacing:1px;margin-bottom:12px;}
+  .hero h1{font-size:40px;font-weight:800;line-height:1.12;letter-spacing:-1px;margin-bottom:14px;}
+  .hero h1 em{font-style:normal;color:var(--orange);}
+  .hero p{font-size:16.5px;color:var(--muted);max-width:660px;}
+  @media(max-width:768px){.hero h1{font-size:29px;}}
+
+  /* SECTIONS */
+  section{padding-top:30px;margin-top:8px;scroll-margin-top:78px;}
+  .part-line{display:flex;align-items:center;gap:14px;margin:34px 0 4px;}
+  .part-line span{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1.5px;
+    text-transform:uppercase;color:var(--faint);white-space:nowrap;}
+  .part-line:before,.part-line:after{content:"";height:1px;background:var(--border);flex:1;}
+  .part-line:before{flex:0 0 0;}
+  .sec-head{display:flex;align-items:baseline;gap:13px;margin-bottom:6px;}
+  .sec-n{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:#fff;
+    background:var(--orange);border-radius:8px;padding:2px 9px;flex-shrink:0;}
+  .sec-n.bl{background:var(--blue);}
+  h2{font-size:24px;font-weight:700;letter-spacing:-.4px;}
+  h3{font-size:16px;font-weight:600;margin:20px 0 6px;}
+  section p{margin:10px 0;color:#333c4a;font-size:15px;}
+  section p strong{color:var(--ink);font-weight:600;}
+  .lead{color:var(--muted);font-size:15px;margin-bottom:4px;}
+  code.inline{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--surface2);
+    border:1px solid var(--border2);color:var(--c-type);padding:1px 6px;border-radius:5px;}
+
+  /* CODE */
+  .code-wrap{background:var(--code-bg);border:1px solid var(--border);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:0 1px 2px rgba(27,35,48,.03);}
+  .code-bar{display:flex;align-items:center;gap:7px;padding:9px 15px;background:var(--surface2);border-bottom:1px solid var(--border2);}
+  .dot{width:11px;height:11px;border-radius:50%;}
+  .dot.r{background:#ff5f57;}.dot.y{background:#febc2e;}.dot.g{background:#28c840;}
+  .code-file{margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--faint);}
+  pre{margin:0;padding:15px 17px;overflow-x:auto;}
+  pre code{font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;color:var(--c-pn);white-space:pre;}
+  .tok-kw{color:var(--c-kw);}.tok-str{color:var(--c-str);}.tok-cm{color:var(--c-cm);font-style:italic;}
+  .tok-type{color:var(--c-type);}.tok-num{color:var(--c-num);}.tok-fn{color:var(--c-fn);}
+
+  /* CALLOUTS */
+  .call{display:flex;gap:12px;padding:13px 16px;border-radius:11px;margin:14px 0;font-size:14px;}
+  .call .ci{font-size:17px;flex-shrink:0;line-height:1.5;}
+  .call p{margin:0;color:inherit;font-size:14px;}
+  .call strong{color:inherit;}
+  .tip{background:var(--green-soft);color:#11602f;border:1px solid #c5ecd4;}
+  .warn{background:var(--red-soft);color:#9a1f1f;border:1px solid #f5cccc;}
+  .note{background:var(--blue-soft);color:#1a437f;border:1px solid #cfe0fd;}
+  .secu{background:var(--purple-soft);color:#5b27a8;border:1px solid #ddd0fb;}
+
+  /* PREDICCIÓN DE PALABRAS */
+  .predict{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin:16px 0;}
+  .predict-phrase{font-size:18px;font-weight:600;margin-bottom:16px;}
+  .pblank{color:var(--orange);border-bottom:3px dashed var(--orange);padding:0 8px;}
+  .pb{display:flex;align-items:center;gap:12px;margin:7px 0;}
+  .pb-w{font-family:'JetBrains Mono',monospace;font-size:13px;width:64px;text-align:right;color:var(--ink);}
+  .pb-track{flex:1;height:20px;background:var(--surface2);border-radius:6px;overflow:hidden;}
+  .pb-fill{height:100%;background:linear-gradient(90deg,var(--orange),#f7a345);border-radius:6px;}
+  .pb-n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);width:42px;}
+  .pb.top .pb-w{color:var(--orange);font-weight:700;}
+
+  /* TOKENS */
+  .tok-demo{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0;align-items:center;}
+  .tok-c{font-family:'JetBrains Mono',monospace;font-size:14px;padding:5px 9px;border-radius:7px;
+    background:var(--blue-soft);color:var(--blue);border:1px solid #cfe0fd;}
+  .tok-c.alt{background:var(--orange-soft);color:var(--orange);border-color:#fbdcc2;}
+
+  /* TABLA EMPRESAS */
+  .ctable{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;font-size:13.5px;
+    border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .ctable th{background:var(--surface2);color:var(--muted);font-weight:700;text-align:left;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;}
+  .ctable td{padding:11px 14px;border-top:1px solid var(--border2);color:#3a4452;}
+  .ctable td:first-child{font-weight:600;color:var(--ink);}
+  .ctable .mono{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--c-type);}
+  .ctable tr:nth-child(even) td{background:var(--surface2);}
+
+  /* ANALOGÍA F1 */
+  .analogy{display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;padding:18px 20px;margin:16px 0;}
+  .analogy .big{font-size:38px;}
+  .analogy p{margin:0;font-size:14.5px;color:#3a4452;}
+  .analogy b{color:var(--ink);}
+
+  /* PASOS */
+  .steps{counter-reset:st;margin:14px 0;padding:0;list-style:none;}
+  .steps li{counter-increment:st;position:relative;padding:9px 0 9px 42px;border-bottom:1px solid var(--border2);font-size:14.5px;color:#3a4452;}
+  .steps li:last-child{border-bottom:none;}
+  .steps li:before{content:counter(st);position:absolute;left:0;top:8px;width:27px;height:27px;border-radius:50%;
+    background:var(--orange-soft);color:var(--orange);font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;
+    display:flex;align-items:center;justify-content:center;}
+  .steps li b{color:var(--ink);}
+
+  /* ROLES */
+  .roles{display:flex;flex-direction:column;gap:9px;margin:16px 0;}
+  .role{display:flex;gap:13px;align-items:flex-start;padding:12px 15px;border-radius:11px;background:var(--surface);border:1px solid var(--border);}
+  .role-tag{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;padding:3px 10px;border-radius:6px;flex-shrink:0;min-width:88px;text-align:center;}
+  .rt-sys{background:var(--purple-soft);color:var(--purple);}
+  .rt-usr{background:var(--blue-soft);color:var(--blue);}
+  .rt-ast{background:var(--orange-soft);color:var(--orange);}
+  .role p{margin:0;font-size:13.5px;color:#3a4452;}
+
+  /* FLOW */
+  .flow{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px 22px;margin:16px 0;
+    display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;}
+  .flow-node{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px 16px;border-radius:12px;min-width:108px;}
+  .flow-node .ic{font-size:24px;}.flow-node .ti{font-weight:700;font-size:13.5px;}
+  .flow-node .su{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .fn-app{background:var(--blue-soft);}.fn-app .ti{color:var(--blue);}
+  .fn-api{background:var(--orange-soft);}.fn-api .ti{color:var(--orange);}
+  .flow-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--faint);}
+  .flow-arrow .lab{font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600;}
+  .flow-arrow .ln{font-size:19px;}
+  @media(max-width:560px){.flow{flex-direction:column;}.flow-arrow .ln{transform:rotate(90deg);}}
+
+  /* DRILL */
+  .drill{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px;margin:16px 0;}
+  .drill-title{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px;}
+  .jbox{font-family:'JetBrains Mono',monospace;font-size:12px;border-radius:9px;padding:9px 13px;margin:6px 0;}
+  .j0{background:var(--surface2);border:1px solid var(--border2);color:var(--muted);}
+  .j1{background:var(--blue-soft);border:1px solid #cfe0fd;color:#1a437f;margin-left:16px;}
+  .j2{background:var(--orange-soft);border:1px solid #fbdcc2;color:#9a4a0e;margin-left:32px;}
+  .j3{background:var(--green-soft);border:1px solid #c5ecd4;color:#11602f;margin-left:48px;font-weight:600;}
+  .jtag{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.7;display:block;margin-bottom:2px;}
+  .drill-result{margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--c-pn);
+    background:var(--code-bg);border:1px dashed var(--border);border-radius:8px;padding:10px 13px;}
+  .drill-result b{color:var(--c-fn);}
+
+  footer{margin-left:var(--sidebar-w);border-top:1px solid var(--border);padding:22px 56px;color:var(--faint);font-size:13px;background:var(--surface);}
+  @media(max-width:768px){footer{margin-left:0;padding:20px;}}
+  footer b{color:var(--muted);}
+
+  @media(prefers-reduced-motion:no-preference){
+    section{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;}
+    section.seen{opacity:1;transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">&lt;/&gt; IA + Java</span>
+  <span class="badge b-or">LAyED</span>
+  <span class="badge b-bl">4to TC</span>
+  <span class="badge b-gr">Consola</span>
+  <span class="hsub">Qué es la IA y cómo usarla desde tu propio programa</span>
+</header>
+
+<aside id="sidebar">
+  <div class="sb-group">Parte 1 · Entender la IA</div>
+  <a class="nav-item active" href="#s1"><span class="nav-num">01</span> ¿Qué es una IA?</a>
+  <a class="nav-item" href="#s2"><span class="nav-num">02</span> Cómo predice palabras</a>
+  <a class="nav-item" href="#s3"><span class="nav-num">03</span> La red neuronal</a>
+  <a class="nav-item" href="#s4"><span class="nav-num">04</span> Tokens</a>
+  <a class="nav-item" href="#s5"><span class="nav-num">05</span> Empresas y modelos</a>
+  <a class="nav-item" href="#s6"><span class="nav-num">06</span> Qué es Groq</a>
+  <a class="nav-item" href="#s7"><span class="nav-num">07</span> Tu API key</a>
+  <div class="sb-group b">Parte 2 · Usarla desde Java</div>
+  <a class="nav-item" href="#s8"><span class="nav-num">08</span> Pedido y respuesta</a>
+  <a class="nav-item" href="#s9"><span class="nav-num">09</span> JSON y las herramientas</a>
+  <a class="nav-item" href="#s10"><span class="nav-num">10</span> La clave, afuera del código</a>
+  <a class="nav-item" href="#s11"><span class="nav-num">11</span> La charla es una lista</a>
+  <a class="nav-item" href="#s12"><span class="nav-num">12</span> Armar y mandar el pedido</a>
+  <a class="nav-item" href="#s13"><span class="nav-num">13</span> Leer la respuesta</a>
+  <a class="nav-item" href="#s14"><span class="nav-num">14</span> El loop con memoria</a>
+  <a class="nav-item" href="#full"><span class="nav-num">★</span> El programa completo</a>
+  <a class="nav-item" href="#setup"><span class="nav-num">⚙</span> Puesta en marcha</a>
+</aside>
+
+<main>
+
+  <div class="hero">
+    <div class="eyebrow">MATERIAL DE AYUDA · INTELIGENCIA ARTIFICIAL</div>
+    <h1>Qué es la IA<br>y cómo usarla desde <em>tu programa</em></h1>
+    <p>Primero entendemos <strong>qué es realmente</strong> una inteligencia artificial (sin magia).
+       Después, conectamos una a una app Java de consola. Leé tranquilo: cada parte es corta y va de a poco.</p>
+  </div>
+
+  <div class="part-line"><span>Parte 1 · Entender la IA</span></div>
+
+  <!-- 01 -->
+  <section id="s1">
+    <div class="sec-head"><span class="sec-n">01</span><h2>¿Qué es una IA?</h2></div>
+    <p class="lead">La idea general, antes de cualquier código.</p>
+    <p><strong>Inteligencia Artificial (IA)</strong> es el nombre que le damos a los programas capaces de
+       hacer tareas que antes parecían solo de humanos: entender un texto, reconocer una foto, traducir,
+       responder preguntas.</p>
+    <p>"IA" es un paraguas enorme. La que vamos a usar nosotros es de un tipo específico, pensado para
+       <strong>texto</strong>: se llama <strong>LLM</strong>.</p>
+    <div class="note"><span class="ci">🧩</span><p><strong>IA</strong> es la categoría grande;
+       <strong>LLM</strong> es una rama dentro de ella. Como "vehículo" es la categoría y "auto" es un tipo de vehículo.</p></div>
+  </section>
+
+  <!-- 02 -->
+  <section id="s2">
+    <div class="sec-head"><span class="sec-n">02</span><h2>Cómo predice palabras</h2></div>
+    <p class="lead">El secreto de un LLM es más simple de lo que parece.</p>
+    <p><strong>LLM</strong> = <em>Large Language Model</em> = Modelo Grande de Lenguaje. Lo único que sabe
+       hacer es <strong>adivinar la palabra que sigue</strong>: le das un texto y calcula cuál es la
+       palabra más probable a continuación.</p>
+    <div class="predict">
+      <div class="predict-phrase">"El cielo está despejado y es de color <span class="pblank">___</span>"</div>
+      <div class="pb top"><span class="pb-w">azul</span><div class="pb-track"><div class="pb-fill" style="width:86%"></div></div><span class="pb-n">86%</span></div>
+      <div class="pb"><span class="pb-w">gris</span><div class="pb-track"><div class="pb-fill" style="width:9%"></div></div><span class="pb-n">9%</span></div>
+      <div class="pb"><span class="pb-w">rojo</span><div class="pb-track"><div class="pb-fill" style="width:3%"></div></div><span class="pb-n">3%</span></div>
+    </div>
+    <p>Elige una, la agrega, y vuelve a preguntarse cuál sigue. Repitiendo eso miles de veces arma una
+       respuesta entera. Es parecido al <strong>teclado del celular</strong> que sugiere la próxima
+       palabra… pero muchísimo más potente.</p>
+    <div class="tip"><span class="ci">💡</span><p>No "piensa" la respuesta de entrada: la va
+       construyendo palabra por palabra, siempre eligiendo la más probable.</p></div>
+  </section>
+
+  <!-- 03 -->
+  <section id="s3">
+    <div class="sec-head"><span class="sec-n">03</span><h2>La red neuronal</h2></div>
+    <p class="lead">¿Cómo aprendió a adivinar tan bien?</p>
+    <p>Adentro del LLM hay una <strong>red neuronal</strong>: muchísimos "nuditos" conectados entre sí,
+       inspirados <em>muy de lejos</em> en las neuronas del cerebro. Cada conexión tiene un número que se
+       puede ajustar.</p>
+    <p>Durante el <strong>entrenamiento</strong>, el modelo "leyó" millones y millones de textos de
+       internet y fue ajustando esos números hasta acertar cada vez mejor qué palabra venía después. No
+       memorizó los textos: aprendió los <strong>patrones</strong> del lenguaje.</p>
+    <div class="note"><span class="ci">🧠</span><p>Ojo: no entiende como una persona. Encontró
+       patrones a partir de un montón de ejemplos. Por eso a veces se equivoca con total seguridad.</p></div>
+  </section>
+
+  <!-- 04 -->
+  <section id="s4">
+    <div class="sec-head"><span class="sec-n">04</span><h2>Tokens</h2></div>
+    <p class="lead">La IA no cuenta en palabras: cuenta en tokens.</p>
+    <p>Un <strong>token</strong> es un pedacito de texto. A veces es una palabra entera, a veces solo un
+       cacho de palabra. El modelo parte todo en tokens antes de procesarlo:</p>
+    <div class="tok-demo">
+      <span class="tok-c">In</span><span class="tok-c">teli</span><span class="tok-c">gencia</span>
+      <span style="color:var(--faint);margin:0 4px">→ 3 tokens</span>
+      <span class="tok-c alt">cielo</span>
+      <span style="color:var(--faint);margin:0 4px">→ 1 token</span>
+    </div>
+    <p>Importan por dos razones: las APIs <strong>limitan y cobran por tokens</strong>, y con
+       <code class="inline">max_tokens</code> vas a poder controlar cuánto puede extenderse la respuesta.</p>
+  </section>
+
+  <!-- 05 -->
+  <section id="s5">
+    <div class="sec-head"><span class="sec-n">05</span><h2>Empresas, asistentes y modelos</h2></div>
+    <p class="lead">Tres cosas distintas que conviene no mezclar.</p>
+    <p>La <strong>empresa</strong> fabrica la IA. El <strong>asistente</strong> es la app que vos usás
+       (ChatGPT, Claude). El <strong>modelo</strong> es el "motor" entrenado que está por detrás, y tiene
+       su propio nombre técnico.</p>
+    <table class="ctable">
+      <tr><th>Empresa</th><th>Asistente que conocés</th><th>Modelo (el motor)</th></tr>
+      <tr><td>OpenAI</td><td>ChatGPT</td><td class="mono">GPT-5</td></tr>
+      <tr><td>Anthropic</td><td>Claude</td><td class="mono">Claude</td></tr>
+      <tr><td>Meta</td><td>Meta AI</td><td class="mono">LLaMA</td></tr>
+      <tr><td>Mistral</td><td>Le Chat</td><td class="mono">Mistral</td></tr>
+    </table>
+    <div class="note"><span class="ci">🔑</span><p>Cuando programes <strong>no vas a usar "ChatGPT"</strong>:
+       vas a pedir un <strong>modelo</strong> por su nombre técnico, como
+       <code class="inline">llama-3.3-70b-versatile</code>. Algunos modelos (como LLaMA, de Meta) son
+       <strong>abiertos</strong>, así que otras empresas los pueden usar.</p></div>
+  </section>
+
+  <!-- 06 -->
+  <section id="s6">
+    <div class="sec-head"><span class="sec-n">06</span><h2>Qué es Groq</h2></div>
+    <p class="lead">Ojo acá, porque es distinto a todo lo anterior.</p>
+    <p><strong>Groq no fabrica modelos.</strong> Es una empresa que tiene un hardware especial,
+       <strong>muy rápido</strong>, para <em>ejecutar</em> modelos de otros (LLaMA y compañía).</p>
+    <div class="analogy">
+      <span class="big">🏎️</span>
+      <p>Groq es la <b>pista de carreras</b> (rapidísima); los modelos como LLaMA son los <b>autos</b>.
+         Por eso, al programar, le pegamos a la dirección de <b>Groq</b> pero el modelo que corre es de
+         <b>Meta</b>.</p>
+    </div>
+    <p>Lo elegimos para la escuela porque es <strong>gratis, sin tarjeta de crédito</strong> y muy
+       veloz para responder.</p>
+    <div class="warn"><span class="ci">⚠️</span><p><strong>Groq</strong> (con Q) no es lo mismo que
+       <strong>Grok</strong> (con K, el de la empresa xAI). Se confunden todo el tiempo.</p></div>
+  </section>
+
+  <!-- 07 -->
+  <section id="s7">
+    <div class="sec-head"><span class="sec-n">07</span><h2>Tu API key</h2></div>
+    <p class="lead">La "llave" que te identifica ante el servicio.</p>
+    <p>Para que Groq sepa que el pedido es tuyo, necesitás una <strong>API key</strong>: una clave única,
+       como una contraseña. Se saca gratis en pocos minutos.</p>
+    <h3>Pasos en Groq</h3>
+    <ol class="steps">
+      <li>Entrá a <b>console.groq.com</b> y creá una cuenta (con email o con tu cuenta de Google).</li>
+      <li>Verificá tu email para poder entrar a la consola.</li>
+      <li>En el menú, andá a la sección <b>API Keys</b>.</li>
+      <li>Clic en <b>Create API Key</b> y ponele un nombre (ej: <i>chat-clase</i>).</li>
+      <li><b>Copiala al instante</b> y guardala: se muestra <b>una sola vez</b>.</li>
+    </ol>
+    <div class="warn"><span class="ci">🔒</span><p>La API key es como tu contraseña:
+       <strong>no se comparte, no se pega en el código, no se sube a GitHub</strong>. Si se filtra,
+       hay que darla de baja y crear una nueva.</p></div>
+    <div class="note"><span class="ci">🆓</span><p>¿Otras gratis? <strong>Mistral</strong>
+       (console.mistral.ai, te pide verificar un teléfono, sin tarjeta) funciona casi igual. Hay varias
+       más; el código de esta guía sirve para cualquiera que use el mismo formato.</p></div>
+  </section>
+
+  <div class="part-line"><span>Parte 2 · Usarla desde Java</span></div>
+
+  <!-- 08 -->
+  <section id="s8">
+    <div class="sec-head"><span class="sec-n bl">08</span><h2>Pedido y respuesta</h2></div>
+    <p class="lead">La idea más importante de toda esta parte.</p>
+    <p>La IA no está en tu compu: vive en los servidores de Groq. Tu programa le <strong>manda un pedido</strong>
+       con el texto y <strong>espera la respuesta</strong>. Ese ida y vuelta se llama
+       <code class="inline">request</code> → <code class="inline">response</code>.</p>
+    <div class="flow">
+      <div class="flow-node fn-app"><span class="ic">💻</span><span class="ti">Tu app Java</span><span class="su">consola</span></div>
+      <div class="flow-arrow"><span class="lab">pedido</span><span class="ln">➜</span></div>
+      <div class="flow-node fn-api"><span class="ic">🧠</span><span class="ti">Groq · LLaMA</span><span class="su">la IA</span></div>
+      <div class="flow-arrow"><span class="lab">respuesta</span><span class="ln">➜</span></div>
+      <div class="flow-node fn-app"><span class="ic">📺</span><span class="ti">Pantalla</span><span class="su">println</span></div>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section id="s9">
+    <div class="sec-head"><span class="sec-n bl">09</span><h2>JSON y las herramientas</h2></div>
+    <p class="lead">El pedido y la respuesta viajan en un formato llamado JSON.</p>
+    <p>Por dentro, un <strong>JSON</strong> funciona igual que un <strong>HashMap</strong> (el de la
+       Unidad 4): guarda datos como pares <strong>clave → valor</strong> y buscás cada dato por su clave.
+       Por ejemplo, la clave <code class="inline">"role"</code> tiene el valor
+       <code class="inline">"user"</code>. La diferencia es que un JSON es además un
+       <strong>String</strong>: está escrito como texto, y por eso puede <strong>viajar por internet</strong>
+       en el pedido y la respuesta.</p>
+    <div class="note"><span class="ci">🔁</span><p>Por eso más adelante el
+       <code class="inline">.getString("content")</code> te va a sonar conocido: es pedir un valor por su
+       clave, igual que el <code class="inline">get(clave)</code> del HashMap.</p></div>
+    <p>Para armar y leer JSON en Java sumamos una herramienta externa, <code class="inline">org.json</code>
+       (un archivo <code class="inline">.jar</code> que se agrega al <em>Build Path</em> en Eclipse). Para
+       conectarse a internet usamos <code class="inline">HttpClient</code>, que <strong>ya viene con Java</strong>
+       (desde la versión 11): no se instala nada.</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">imports</span></div>
+      <pre><code class="java">import java.net.http.*;   // HttpClient — viene con Java
+import java.net.URI;       // la dirección a la que pedimos
+import org.json.*;         // JSONObject y JSONArray — herramienta externa</code></pre>
+    </div>
+    <div class="tip"><span class="ci">✅</span><p><code class="inline">org.json</code> es el
+       <strong>único</strong> agregado externo. Todo lo demás ya viene con Java.</p></div>
+  </section>
+
+  <!-- 10 -->
+  <section id="s10">
+    <div class="sec-head"><span class="sec-n bl">10</span><h2>La clave, afuera del código</h2></div>
+    <p>La API key del paso 07 <strong>no se escribe en el programa</strong>. Se guarda en una
+       <strong>variable de entorno</strong> de la compu (la llamamos <code class="inline">GROQ_API_KEY</code>)
+       y desde el código la leemos con <code class="inline">System.getenv</code>:</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">así se usa la clave</span></div>
+      <pre><code class="java">.header("Authorization", "Bearer " + System.getenv("GROQ_API_KEY"))</code></pre>
+    </div>
+    <div class="secu"><span class="ci">🔐</span><p>Así el código se puede mostrar y compartir tranquilo:
+       la clave vive en la máquina, no adentro del programa.</p></div>
+    <h3>Dónde la cargás en Eclipse</h3>
+    <p>En Eclipse, esa variable de entorno se carga en la configuración de ejecución de tu programa:</p>
+    <ol class="steps">
+      <li>Menú <b>Run</b> → <b>Run Configurations…</b></li>
+      <li>Elegí tu clase a la izquierda y abrí la pestaña <b>Environment</b>.</li>
+      <li>Clic en <b>Add</b>. En <b>Name</b> poné <code class="inline">GROQ_API_KEY</code> y en
+          <b>Value</b>, tu clave.</li>
+      <li><b>Apply</b> y <b>Run</b>. Listo: el programa ya puede leerla con
+          <code class="inline">System.getenv</code>.</li>
+    </ol>
+  </section>
+
+  <!-- 11 -->
+  <section id="s11">
+    <div class="sec-head"><span class="sec-n bl">11</span><h2>La charla es una lista</h2></div>
+    <p>Una conversación con la IA <strong>no es un solo texto</strong>: es una <strong>lista de mensajes</strong>.
+       Cada mensaje lleva dos etiquetas: <code class="inline">role</code> (quién habla) y
+       <code class="inline">content</code> (qué dice). Hay tres roles:</p>
+    <div class="roles">
+      <div class="role"><span class="role-tag rt-sys">system</span><p>La instrucción inicial: le decís cómo comportarse. Va una sola vez, al principio.</p></div>
+      <div class="role"><span class="role-tag rt-usr">user</span><p>Lo que escribe la persona en la consola.</p></div>
+      <div class="role"><span class="role-tag rt-ast">assistant</span><p>Lo que responde la IA. Se guarda para que "recuerde" lo dicho.</p></div>
+    </div>
+    <p>Esa lista la guardamos en un <code class="inline">ArrayList</code> de
+       <code class="inline">JSONObject</code> — lo mismo de la Unidad 4. Cada mensaje es un JSON chiquito
+       con sus dos etiquetas:</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">el historial</span></div>
+      <pre><code class="java">ArrayList&lt;JSONObject&gt; historial = new ArrayList&lt;&gt;();
+
+historial.add(new JSONObject()
+    .put("role", "system")
+    .put("content", "Sos un asistente simpático que responde en español. Sos conciso y directo."));</code></pre>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section id="s12">
+    <div class="sec-head"><span class="sec-n bl">12</span><h2>Armar y mandar el pedido</h2></div>
+    <p>Armamos un JSON con tres datos que Groq espera: <strong>model</strong> (qué modelo),
+       <strong>max_tokens</strong> (largo máximo) y <strong>messages</strong> (toda la charla). Después lo
+       manda <code class="inline">HttpClient</code>.</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">consultarGroq()</span></div>
+      <pre><code class="java">JSONArray mensajes = new JSONArray();
+for (JSONObject msg : historial) {
+    mensajes.put(msg);
+}
+
+String requestBody = new JSONObject()
+    .put("model", "llama-3.3-70b-versatile")
+    .put("max_tokens", 1000)
+    .put("messages", mensajes)
+    .toString();
+
+HttpClient client = HttpClient.newHttpClient();
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://api.groq.com/openai/v1/chat/completions"))
+    .header("Authorization", "Bearer " + System.getenv("GROQ_API_KEY"))
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+    .build();
+
+HttpResponse&lt;String&gt; response = client.send(request,
+    HttpResponse.BodyHandlers.ofString());</code></pre>
+    </div>
+    <div class="tip"><span class="ci">✅</span><p>Mandamos <em>todo</em> el historial en cada pedido: eso
+       es lo que le da memoria a la conversación.</p></div>
+  </section>
+
+  <!-- 13 -->
+  <section id="s13">
+    <div class="sec-head"><span class="sec-n bl">13</span><h2>Leer la respuesta</h2></div>
+    <p>La respuesta también es un JSON, con el texto guardado adentro. Hay que ir "entrando" capa por
+       capa hasta el <code class="inline">content</code>:</p>
+    <div class="drill">
+      <div class="drill-title">El camino hasta la respuesta de la IA:</div>
+      <div class="jbox j0"><span class="jtag">respuesta completa</span>{ "choices": [ … ] }</div>
+      <div class="jbox j1"><span class="jtag">.getJSONArray("choices")</span>[ { "message": … } ]</div>
+      <div class="jbox j2"><span class="jtag">.getJSONObject(0)</span>{ "message": { … } }</div>
+      <div class="jbox j2"><span class="jtag">.getJSONObject("message")</span>{ "content": "…" }</div>
+      <div class="jbox j3"><span class="jtag">.getString("content")</span>"¡Hola! ¿En qué te ayudo?" ← esto queremos</div>
+      <div class="drill-result">json<b>.getJSONArray</b>("choices")<b>.getJSONObject</b>(0)<b>.getJSONObject</b>("message")<b>.getString</b>("content")</div>
+    </div>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">consultarGroq()</span></div>
+      <pre><code class="java">JSONObject json = new JSONObject(response.body());
+return json.getJSONArray("choices")
+           .getJSONObject(0)
+           .getJSONObject("message")
+           .getString("content");</code></pre>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section id="s14">
+    <div class="sec-head"><span class="sec-n bl">14</span><h2>El loop con memoria</h2></div>
+    <p>El programa repite: pide un mensaje, consulta, muestra. La clave está en <strong>cuándo</strong>
+       agregamos cada mensaje al historial.</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">main()</span></div>
+      <pre><code class="java">while (true) {
+    System.out.print("Vos: ");
+    String input = scanner.nextLine();
+    if (input.equalsIgnoreCase("salir")) break;
+
+    // 1) el mensaje del usuario, ANTES de consultar
+    historial.add(new JSONObject().put("role", "user").put("content", input));
+
+    String respuesta = consultarGroq(historial);
+    System.out.println("Groq: " + respuesta + "\n");
+
+    // 2) la respuesta de la IA, DESPUÉS de recibirla
+    historial.add(new JSONObject().put("role", "assistant").put("content", respuesta));
+}</code></pre>
+    </div>
+    <div class="warn"><span class="ci">⚠️</span><p>Si te olvidás de estos dos
+       <code class="inline">add</code>, la IA <strong>pierde la memoria</strong>: cada respuesta arrancaría
+       de cero.</p></div>
+  </section>
+
+  <!-- FULL -->
+  <section id="full">
+    <div class="sec-head"><span class="sec-n">★</span><h2>El programa completo</h2></div>
+    <p>Todas las piezas juntas. (El <code class="inline">wrapTexto</code> es un extra de presentación:
+       corta las respuestas largas para que se lean cómodas en la consola — no tiene nada que ver con la IA.)</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">ChatIA.java</span></div>
+      <pre><code class="java">package A;
+
+import java.net.http.*;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.Scanner;
+import org.json.*;
+
+public class ChatIA {
+
+    static Scanner scanner = new Scanner(System.in);
+
+    // ===================== WRAP (solo presentación) =====================
+
+    static String wrapTexto(String texto, int ancho) {
+        StringBuilder sb = new StringBuilder();
+        String[] palabras = texto.split(" ");
+        int lineaActual = 0;
+        for (String palabra : palabras) {
+            if (lineaActual + palabra.length() &gt; ancho) {
+                sb.append("\n      ");
+                lineaActual = 6;
+            }
+            sb.append(palabra).append(" ");
+            lineaActual += palabra.length() + 1;
+        }
+        return sb.toString().trim();
+    }
+
+    // ===================== API =====================
+
+    static String consultarGroq(ArrayList&lt;JSONObject&gt; historial) throws Exception {
+
+        JSONArray mensajes = new JSONArray();
+        for (JSONObject msg : historial) {
+            mensajes.put(msg);
+        }
+
+        String requestBody = new JSONObject()
+            .put("model", "llama-3.3-70b-versatile")
+            .put("max_tokens", 1000)
+            .put("messages", mensajes)
+            .toString();
+
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://api.groq.com/openai/v1/chat/completions"))
+            .header("Authorization", "Bearer " + System.getenv("GROQ_API_KEY"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+            .build();
+
+        HttpResponse&lt;String&gt; response = client.send(request,
+            HttpResponse.BodyHandlers.ofString());
+        JSONObject json = new JSONObject(response.body());
+        return json.getJSONArray("choices")
+                   .getJSONObject(0)
+                   .getJSONObject("message")
+                   .getString("content");
+    }
+
+    // ===================== MAIN =====================
+
+    public static void main(String[] args) throws Exception {
+
+        ArrayList&lt;JSONObject&gt; historial = new ArrayList&lt;&gt;();
+
+        historial.add(new JSONObject()
+            .put("role", "system")
+            .put("content", "Sos un asistente simpático que responde siempre en español. Sos conciso y directo."));
+
+        System.out.println("=== CHAT CON GROQ ===");
+        System.out.println("(escribí 'salir' para terminar)\n");
+
+        while (true) {
+            System.out.print("Vos: ");
+            String input = scanner.nextLine();
+
+            if (input.equalsIgnoreCase("salir")) {
+                System.out.println("Groq: ¡Hasta luego!");
+                break;
+            }
+
+            historial.add(new JSONObject()
+                .put("role", "user")
+                .put("content", input));
+
+            String respuesta = consultarGroq(historial);
+            System.out.println("Groq: " + wrapTexto(respuesta, 80) + "\n");
+
+            historial.add(new JSONObject()
+                .put("role", "assistant")
+                .put("content", respuesta));
+        }
+    }
+}</code></pre>
+    </div>
+
+  </section>
+
+  <!-- SETUP -->
+  <section id="setup">
+    <div class="sec-head"><span class="sec-n">⚙</span><h2>Puesta en marcha (paso a paso)</h2></div>
+    <p class="lead">Tenés todas las piezas. Ahora, cómo dejar el programa andando desde cero.</p>
+
+    <h3>Paso 1 · Descargar la librería org.json</h3>
+    <p>Es el archivo <code class="inline">.jar</code> que le da a Java las herramientas
+       <code class="inline">JSONObject</code> y <code class="inline">JSONArray</code>. Lo bajás de internet:</p>
+    <ol class="steps">
+      <li>Entrá a <b>github.com/stleary/JSON-java</b> y buscá el link que dice
+          <i>"the latest release jar file"</i> (te lleva al <code class="inline">.jar</code> más nuevo).</li>
+      <li>Se descarga un archivo con nombre tipo <code class="inline">json-20260101.jar</code>
+          (los números son la fecha de la versión; cualquiera reciente sirve).</li>
+      <li>Guardalo en un lugar que después encuentres; por ejemplo, una carpeta
+          <code class="inline">lib</code> dentro de tu proyecto.</li>
+    </ol>
+
+    <h3>Paso 2 · Agregar el .jar al Build Path</h3>
+    <div class="note"><span class="ci">📦</span><p><strong>¿Qué es el Build Path?</strong> Es la
+       <strong>lista de herramientas que tu proyecto tiene permiso de usar</strong>. Java, solo, no sabe
+       qué es un <code class="inline">JSONObject</code>: eso viene en <code class="inline">org.json</code>.
+       Agregar el <code class="inline">.jar</code> al Build Path es avisarle a Java <em>"esta herramienta
+       también la voy a usar"</em>, para que reconozca <code class="inline">JSONObject</code> y
+       <code class="inline">JSONArray</code> sin marcarte error.</p></div>
+    <ol class="steps">
+      <li>En Eclipse, <b>clic derecho sobre tu proyecto</b> (en el panel de la izquierda).</li>
+      <li>Elegí <b>Build Path</b> → <b>Configure Build Path…</b></li>
+      <li>Andá a la pestaña <b>Libraries</b>, seleccioná <b>Classpath</b> y clic en <b>Add JARs…</b>
+          (si el <code class="inline">.jar</code> está dentro del proyecto) o <b>Add External JARs…</b>
+          (si está en otra carpeta).</li>
+      <li>Buscá y elegí tu <code class="inline">json-XXXXXXXX.jar</code>, y dale <b>Apply and Close</b>.</li>
+    </ol>
+    <div class="tip"><span class="ci">✅</span><p>Si quedó bien, el <code class="inline">import org.json.*;</code>
+       de arriba de tu clase deja de aparecer subrayado en rojo.</p></div>
+
+    <h3>Paso 3 · Generar tu API key</h3>
+    <p>Seguí los pasos de la <a href="#s7" style="color:var(--orange);font-weight:600;text-decoration:none">sección 07</a>:
+       entrás a <b>console.groq.com</b>, creás la cuenta, vas a <b>API Keys</b> → <b>Create API Key</b> y
+       <strong>copiás la clave</strong> (se muestra una sola vez).</p>
+
+    <h3>Paso 4 · Cargar la clave en Eclipse</h3>
+    <p>Como vimos en la <a href="#s10" style="color:var(--orange);font-weight:600;text-decoration:none">sección 10</a>,
+       la clave no va en el código sino en la configuración de ejecución:</p>
+    <ol class="steps">
+      <li>Menú <b>Run</b> → <b>Run Configurations…</b></li>
+      <li>Elegí tu clase y abrí la pestaña <b>Environment</b>.</li>
+      <li><b>Add</b> → Name: <code class="inline">GROQ_API_KEY</code> · Value: tu clave.</li>
+      <li><b>Apply</b>.</li>
+    </ol>
+
+    <h3>Paso 5 · Ejecutar</h3>
+    <p>Pegá el código completo en tu clase y dale <b>Run</b> (el triángulo verde ▶). Si todo está bien,
+       vas a poder chatear con la IA desde la consola.</p>
+    <div class="warn"><span class="ci">🔧</span><p><strong>¿No anda?</strong> Revisá tres cosas:
+       que el <code class="inline">.jar</code> esté agregado al Build Path (Paso 2), que el nombre
+       <code class="inline">GROQ_API_KEY</code> esté <strong>escrito igual</strong> en Environment y en el
+       código, y que hayas pegado la clave completa, sin espacios.</p></div>
+  </section>
+
+</main>
+
+<footer>
+  <b>LAyED · Laboratorio de Algoritmos y Estructuras de Datos</b> — 4to TC ·
+  Instituto Técnico Ntra. Sra. de Fátima · Material de ayuda: IA en una app Java de consola.
+</footer>
+
+<button class="menu-btn" id="menuBtn" aria-label="Abrir índice">☰</button>
+
+<script>
+(function(){
+  var KW = new Set(["package","import","public","private","protected","static","class","void",
+    "new","return","while","if","else","break","continue","throws","throw","final","for","this",
+    "true","false","null","try","catch","extends","implements","int","boolean","double","char","long"]);
+  var TYPES = new Set(["String","Scanner","ArrayList","List","JSONObject","JSONArray","HttpClient",
+    "HttpRequest","HttpResponse","StringBuilder","URI","System","Exception","BodyPublishers","BodyHandlers"]);
+
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+  function highlight(src){
+    var out="", i=0, n=src.length;
+    while(i<n){
+      var c=src[i];
+      if(c==="/" && src[i+1]==="/"){
+        var j=i; while(j<n && src[j]!=="\n") j++;
+        out+='<span class="tok-cm">'+esc(src.slice(i,j))+'</span>'; i=j; continue;
+      }
+      if(c==='"'){
+        var j=i+1; while(j<n){ if(src[j]==="\\"){j+=2;continue;} if(src[j]==='"'){j++;break;} j++; }
+        out+='<span class="tok-str">'+esc(src.slice(i,j))+'</span>'; i=j; continue;
+      }
+      if(/[0-9]/.test(c)){
+        var j=i; while(j<n && /[0-9._]/.test(src[j])) j++;
+        out+='<span class="tok-num">'+esc(src.slice(i,j))+'</span>'; i=j; continue;
+      }
+      if(/[A-Za-z_$]/.test(c)){
+        var j=i; while(j<n && /[A-Za-z0-9_$]/.test(src[j])) j++;
+        var w=src.slice(i,j), k=j; while(k<n && src[k]===" ") k++;
+        if(KW.has(w))          out+='<span class="tok-kw">'+w+'</span>';
+        else if(TYPES.has(w))  out+='<span class="tok-type">'+w+'</span>';
+        else if(src[k]==="(")  out+='<span class="tok-fn">'+w+'</span>';
+        else                   out+=esc(w);
+        i=j; continue;
+      }
+      out+=esc(c); i++;
+    }
+    return out;
+  }
+
+  document.querySelectorAll("pre code.java").forEach(function(el){
+    el.innerHTML = highlight(el.textContent);
+  });
+
+  var secs = Array.prototype.slice.call(document.querySelectorAll("section[id]"));
+  var links = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));
+  function onScroll(){
+    var pos = window.scrollY + 120, cur = secs[0];
+    secs.forEach(function(s){ if(s.offsetTop <= pos) cur = s; });
+    links.forEach(function(a){ a.classList.toggle("active", a.getAttribute("href") === "#"+cur.id); });
+  }
+  window.addEventListener("scroll", onScroll); onScroll();
+
+  if(window.matchMedia("(prefers-reduced-motion: no-preference)").matches){
+    var io = new IntersectionObserver(function(ents){
+      ents.forEach(function(e){ if(e.isIntersecting) e.target.classList.add("seen"); });
+    },{threshold:.08});
+    secs.forEach(function(s){ io.observe(s); });
+  } else { secs.forEach(function(s){ s.classList.add("seen"); }); }
+
+  var sb = document.getElementById("sidebar"), btn = document.getElementById("menuBtn");
+  btn.addEventListener("click", function(){ sb.classList.toggle("open"); });
+  links.forEach(function(a){ a.addEventListener("click", function(){ sb.classList.remove("open"); }); });
+})();
+</script>
+
+</body>
+</html>
