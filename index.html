@@ -236,6 +236,7 @@
   <a class="nav-item" href="#s13"><span class="nav-num">13</span> Leer la respuesta</a>
   <a class="nav-item" href="#s14"><span class="nav-num">14</span> El loop con memoria</a>
   <a class="nav-item" href="#full"><span class="nav-num">★</span> El programa completo</a>
+  <a class="nav-item" href="#listas"><span class="nav-num">＋</span> Listas que cambian</a>
   <a class="nav-item" href="#setup"><span class="nav-num">⚙</span> Puesta en marcha</a>
 </aside>
 
@@ -561,8 +562,10 @@ return json.getJSONArray("choices")
   <!-- FULL -->
   <section id="full">
     <div class="sec-head"><span class="sec-n">★</span><h2>El programa completo</h2></div>
-    <p>Todas las piezas juntas. (El <code class="inline">wrapTexto</code> es un extra de presentación:
-       corta las respuestas largas para que se lean cómodas en la consola — no tiene nada que ver con la IA.)</p>
+    <p>Todas las piezas juntas, ya ordenadas en funciones. Fijate que el <code class="inline">main</code>
+       quedó cortito: solo <strong>coordina</strong> — llama a <code class="inline">configurarIA()</code>
+       (prepara la personalidad) y a <code class="inline">chatear()</code> (mantiene la conversación).
+       El <code class="inline">wrapTexto</code> es un extra de presentación, ajeno a la IA.</p>
     <div class="code-wrap">
       <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">ChatIA.java</span><button class="copy-btn" id="copyFull">📋 Copiar código</button></div>
       <pre><code class="java" id="fullcode">package A;
@@ -633,18 +636,21 @@ public class ChatIA {
                    .getString("content");      // el texto final de la IA
     }
 
-    // ===================== MAIN =====================
+    // ===================== CONFIGURAR IA =====================
+    // Crea el historial y le pone la personalidad a la IA (el mensaje system)
 
-    public static void main(String[] args) throws Exception {
-
-        // El historial guarda TODA la conversación (cada mensaje con su rol)
+    static ArrayList&lt;JSONObject&gt; configurarIA() {
         ArrayList&lt;JSONObject&gt; historial = new ArrayList&lt;&gt;();
-
-        // Primer mensaje: define la personalidad de la IA. Se manda una sola vez.
         historial.add(new JSONObject()
             .put("role", "system")
             .put("content", "Sos un asistente simpático que responde siempre en español. Sos conciso y directo."));
+        return historial;                              // devolvemos el historial ya inicializado
+    }
 
+    // ===================== CHATEAR =====================
+    // Mantiene la conversación hasta que el usuario escribe "salir"
+
+    static void chatear(ArrayList&lt;JSONObject&gt; historial) throws Exception {
         System.out.println("=== CHAT CON GROQ ===");
         System.out.println("(escribí 'salir' para terminar)\n");
 
@@ -671,9 +677,104 @@ public class ChatIA {
                 .put("content", respuesta));
         }
     }
+
+    // ===================== MAIN =====================
+    // Solo coordina: prepara la IA y arranca la conversación
+
+    public static void main(String[] args) throws Exception {
+        ArrayList&lt;JSONObject&gt; historial = configurarIA();  // 1) preparo la IA
+        chatear(historial);                                // 2) arranco la conversación
+    }
 }</code></pre>
     </div>
 
+  </section>
+
+  <!-- LISTAS -->
+  <section id="listas">
+    <div class="sec-head"><span class="sec-n">＋</span><h2>Un paso más: datos en listas que cambian</h2></div>
+    <p class="lead">Para cuando tu asistente maneja datos que se modifican mientras el programa corre.</p>
+    <p>Si tu asistente tiene una <strong>lista de datos</strong> (productos y precios, jugadores, materias…),
+       lo guardás en <strong>listas paralelas</strong> —las de la Unidad 4— y armás el texto del
+       <code class="inline">system</code> recorriéndolas con un <code class="inline">for</code>. El
+       <code class="inline">content</code> es un <code class="inline">String</code>, así que lo vas
+       construyendo de a pedazos con <code class="inline">+=</code>.</p>
+    <div class="call note"><span class="ci">📸</span><p><strong>Ojo con esto:</strong> ese texto es una
+       <strong>foto</strong> de las listas en el momento en que lo armás. Si después cambiás un precio o
+       agregás un producto, el texto ya está hecho y <strong>no se entera solo</strong>. Por eso, si los
+       datos cambian, hay que <strong>volver a sacar la foto</strong> antes de cada consulta.</p></div>
+
+    <h3>1 · Los datos, visibles desde todo el programa</h3>
+    <p>Ponemos las listas como campos <code class="inline">static</code>, así cualquier función puede leerlas
+       (y modificarlas):</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">arriba de la clase</span></div>
+      <pre><code class="java">static ArrayList&lt;String&gt;  productos = new ArrayList&lt;&gt;();
+static ArrayList&lt;Integer&gt; precios   = new ArrayList&lt;&gt;();</code></pre>
+    </div>
+
+    <h3>2 · Una función que arma el texto con los valores actuales</h3>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">construirContexto()</span></div>
+      <pre><code class="java">static String construirContexto() {
+    String contexto = "Sos Clotybot, el asistente del Kiosco de Cloty. "
+                    + "Respondés simpático y breve. Esta es la lista de precios:\n";
+
+    for (int i = 0; i &lt; productos.size(); i++) {          // recorre las listas
+        contexto += "- " + productos.get(i) + ": $" + precios.get(i) + "\n";
+    }
+    return contexto;                                       // devuelve la foto actual
+}</code></pre>
+    </div>
+
+    <h3>3 · Refrescar el <span style="font-family:'JetBrains Mono',monospace;font-size:.85em;color:var(--orange)">system</span> antes de cada consulta</h3>
+    <p>El mensaje <code class="inline">system</code> siempre está en la <strong>posición 0</strong> del
+       historial. Dentro de <code class="inline">chatear()</code>, justo antes de consultar, lo
+       <strong>reemplazamos</strong> por el contexto actualizado con <code class="inline">set(0, ...)</code>.
+       Así queda la función completa, con esa línea nueva:</p>
+    <div class="code-wrap">
+      <div class="code-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-file">chatear()</span></div>
+      <pre><code class="java">static void chatear(ArrayList&lt;JSONObject&gt; historial) throws Exception {
+    System.out.println("=== CHAT CON GROQ ===");
+    System.out.println("(escribí 'salir' para terminar)\n");
+
+    while (true) {
+        System.out.print("Vos: ");
+        String input = scanner.nextLine();
+
+        if (input.equalsIgnoreCase("salir")) {
+            System.out.println("Groq: ¡Hasta luego!");
+            break;
+        }
+
+        // ★ NUEVO: refrescamos el system (posición 0) con los datos actuales de las listas
+        historial.set(0, new JSONObject()
+            .put("role", "system")
+            .put("content", construirContexto()));
+
+        // El mensaje del usuario, ANTES de consultar
+        historial.add(new JSONObject()
+            .put("role", "user")
+            .put("content", input));
+
+        String respuesta = consultarGroq(historial);
+        System.out.println("Groq: " + wrapTexto(respuesta, 80) + "\n");
+
+        // La respuesta de la IA, DESPUÉS de recibirla
+        historial.add(new JSONObject()
+            .put("role", "assistant")
+            .put("content", respuesta));
+    }
+}</code></pre>
+    </div>
+    <div class="tip"><span class="ci">✅</span><p>Como solo tocamos la <strong>posición 0</strong>, la
+       <strong>memoria de la charla</strong> (los mensajes <code class="inline">user</code> y
+       <code class="inline">assistant</code> que vienen después) queda intacta. Si entre medio cambió un
+       precio, la próxima respuesta ya lo tiene.</p></div>
+    <div class="warn"><span class="ci">📸</span><p>La idea para tener siempre presente: el
+       <code class="inline">system</code> es una <strong>foto</strong>. Antes la sacábamos una sola vez
+       (en <code class="inline">configurarIA</code>); ahora, como los datos cambian, la sacamos
+       <strong>en cada vuelta</strong> (en <code class="inline">chatear</code>).</p></div>
   </section>
 
   <!-- SETUP -->
